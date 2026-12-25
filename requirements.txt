@@ -1,3 +1,6 @@
+fastapi
+uvicorn[standard]
+pydantic-settings
 sentence-transformers
 faiss-cpu
 groq
@@ -6,3 +9,6 @@ mcp==1.30.0
 numpy
 pandas
 soundfile
+python-multipart
+pytest
+httpx
