@@ -4,7 +4,12 @@ import requests
 import streamlit as st
 
 st.set_page_config(page_title='VoiceRAG Assistant', page_icon='🎙️', layout='centered')
-API_BASE_URL = os.getenv('API_BASE_URL', 'http://127.0.0.1:8000').rstrip('/')
+# Read the deployed API URL from Streamlit Community Cloud secrets or environment.
+try:
+    configured_api_url = st.secrets.get('API_BASE_URL', '')
+except Exception:
+    configured_api_url = ''
+API_BASE_URL = (os.getenv('API_BASE_URL') or configured_api_url or 'http://127.0.0.1:8000').rstrip('/')
 REQUEST_TIMEOUT = int(os.getenv('API_REQUEST_TIMEOUT_SECONDS', '90'))
 
 st.title('🎙️ VoiceRAG Assistant')
