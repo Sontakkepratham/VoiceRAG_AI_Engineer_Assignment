@@ -6,12 +6,12 @@ class QueryRequest(BaseModel):
 
 class Source(BaseModel):
     title: str
-    url: str
+    url: str = ""
 
 class QueryResponse(BaseModel):
     answer: str
     source_type: str
-    sources: list[Source] = []
+    sources: list[Source] = Field(default_factory=list)
     retrieval_score: float | None = None
     external_search_used: bool = False
     cache_hit: bool = False
