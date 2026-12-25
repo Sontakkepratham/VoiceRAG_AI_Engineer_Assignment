@@ -56,7 +56,7 @@ The three included insurance text files are illustrative test data created for t
 ## Setup
 Install dependencies:
 ```bash
-pip install sentence-transformers faiss-cpu groq tavily-python mcp
+pip install -r requirements.txt
 ```
 
 Configure GROQ_API_KEY and TAVILY_API_KEY securely. Never commit API keys.
