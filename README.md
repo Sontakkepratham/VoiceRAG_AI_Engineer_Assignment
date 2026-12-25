@@ -43,7 +43,7 @@ The current MCP integration uses in-memory transport. This is a logical architec
 │   └── policy_exclusions.txt
 ├── evaluation/
 │   └── benchmark_report.md
-├── VoiceRAG_AI_Engineer_Assignment.ipynb
+├── VoiceRAG_Cleaned.ipynb\n├── VoiceRAG_AI_Engineer_Assignment.ipynb
 ├── requirements.txt
 ├── .gitignore
 └── README.md
@@ -62,7 +62,7 @@ pip install sentence-transformers faiss-cpu groq tavily-python mcp
 Configure GROQ_API_KEY and TAVILY_API_KEY securely. Never commit API keys.
 
 ## Running
-1. Open VoiceRAG_AI_Engineer_Assignment.ipynb in Google Colab.
+1. Open `VoiceRAG_Cleaned.ipynb` in Google Colab (recommended consolidated notebook). The original `VoiceRAG_AI_Engineer_Assignment.ipynb` is retained as the development notebook.
 2. Configure API keys using Colab Secrets.
 3. Run notebook cells in order.
 4. Load documents and build the FAISS index.
@@ -97,7 +97,7 @@ These are small-sample measurements, not production SLAs.
 
 These are proposed designs. Capacity at these user counts has not been tested.
 
-## Known Limitations
+## Notebook organization\n\n`VoiceRAG_Cleaned.ipynb` consolidates the final implementation into a sequential notebook and removes exploratory duplicate definitions. The original notebook is retained for traceability. Run the cleaned notebook from top to bottom in a fresh Colab runtime before relying on it.\n\n## Known Limitations
 - No standalone FastAPI deployment.
 - No integrated text-to-speech.
 - Streaming not integrated into the full voice workflow.
