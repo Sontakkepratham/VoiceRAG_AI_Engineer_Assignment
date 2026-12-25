@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: voice-rag-api
+    runtime: docker
+    region: singapore
+    plan: standard
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false
+      - key: TAVILY_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-20b
+      - key: STT_MODEL
+        value: whisper-large-v3-turbo
+      - key: SIMILARITY_THRESHOLD
+        value: "0.55"
+      - key: TOP_K
+        value: "3"
+      - key: CACHE_TTL_SECONDS
+        value: "60"
+      - key: REQUEST_TIMEOUT_SECONDS
+        value: "20"
+      - key: MAX_AUDIO_BYTES
+        value: "20971520"
