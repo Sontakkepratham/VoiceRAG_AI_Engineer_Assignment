@@ -9,8 +9,7 @@ class Settings(BaseSettings):
     tavily_api_key: str = Field(min_length=1)
     groq_model: str = "openai/gpt-oss-20b"
     stt_model: str = "whisper-large-v3-turbo"
-    embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
-    similarity_threshold: float = Field(default=0.55, ge=-1.0, le=1.0)
+    similarity_threshold: float = Field(default=0.12, ge=0.0, le=1.0)
     top_k: int = Field(default=3, ge=1, le=20)
     allowed_domains: tuple[str, ...] = (
         "docs.aws.amazon.com",
