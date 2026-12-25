@@ -69,7 +69,7 @@ curl -X POST http://127.0.0.1:8000/query \\
 pytest -q
 ```
 
-Tests are currently basic unit/smoke tests. A successful test run has not yet been recorded in a clean environment.
+The test suite includes unit coverage for query orchestration, cache behavior, schema validation and URL filtering. A successful test run has not yet been recorded in a clean environment.
 
 ## Run the MCP tool server separately
 
@@ -88,7 +88,9 @@ See `.env.example`. Main settings include:
 - `SIMILARITY_THRESHOLD`
 - `TOP_K`
 - `CACHE_TTL_SECONDS`
-- `REQUEST_TIMEOUT_SECONDS`\n- `STT_MODEL`\n- `MAX_AUDIO_BYTES`
+- `REQUEST_TIMEOUT_SECONDS`
+- `STT_MODEL`
+- `MAX_AUDIO_BYTES`\n- `STT_MODEL`\n- `MAX_AUDIO_BYTES`
 
 ## Prototype limitations
 
