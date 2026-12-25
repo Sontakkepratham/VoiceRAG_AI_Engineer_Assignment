@@ -5,12 +5,10 @@ A prototype combining document-grounded RAG, voice input, and approved-domain ex
 ## Features
 - Typed question answering over local knowledge documents.
 - Section-aware chunking and Sentence Transformer embeddings.
-- FAISS similarity retrieval.
-- Similarity-threshold-based abstention.
+- FAISS similarity retrieval and similarity-threshold abstention.
 - Groq LLM integration.
-- Browser microphone recording and Whisper STT.
-- MCP search using Tavily.
-- Approved-domain URL validation.
+- Browser microphone recording and Whisper speech-to-text.
+- MCP search using Tavily with an approved-domain allowlist.
 - Basic prompt-injection screening.
 - In-memory response caching.
 
@@ -26,13 +24,13 @@ A prototype combining document-grounded RAG, voice input, and approved-domain ex
 | Tool protocol | MCP |
 | Audio processing | MediaRecorder and FFmpeg |
 
-## Architecture
-User -> Typed/Voice Input -> STT -> RAG Orchestrator
+## Architecture (implemented prototype)
+User -> Typed / Voice Input -> STT (voice only) -> RAG Orchestrator
 -> FAISS Retrieval -> Similarity Threshold
 -> Internal Context OR MCP/Tavily Search
 -> LLM Generation -> Answer and Sources
 
-The current MCP integration uses in-memory transport. This is a logical architecture, not a deployed production service.
+The current MCP integration uses in-memory transport. This is a logical notebook architecture, not a deployed production service.
 
 ## Project Structure
 ```text
@@ -43,10 +41,13 @@ The current MCP integration uses in-memory transport. This is a logical architec
 │   └── policy_exclusions.txt
 ├── evaluation/
 │   └── benchmark_report.md
-├── VoiceRAG_Cleaned.ipynb\n├── VoiceRAG_AI_Engineer_Assignment.ipynb
+├── docs/
+│   ├── ARCHITECTURE.md
+│   └── SECURITY.md
+├── VoiceRAG_Cleaned.ipynb
+├── VoiceRAG_AI_Engineer_Assignment.ipynb
 ├── requirements.txt
-├── .gitignore
-└── README.md
+└── .gitignore
 ```
 
 ## Sample Knowledge Base
@@ -54,64 +55,49 @@ The current MCP integration uses in-memory transport. This is a logical architec
 The three included insurance text files are illustrative test data created for this prototype. They are not real policy documents and must not be used to make actual insurance or medical decisions.
 
 ## Setup
-Install dependencies:
+
 ```bash
 pip install -r requirements.txt
 ```
 
-Configure GROQ_API_KEY and TAVILY_API_KEY securely. Never commit API keys.
+Configure `GROQ_API_KEY` and `TAVILY_API_KEY` securely. Never commit API keys.
 
-## Running
-1. Open `VoiceRAG_Cleaned.ipynb` in Google Colab (recommended consolidated notebook). The original `VoiceRAG_AI_Engineer_Assignment.ipynb` is retained as the development notebook.
-2. Configure API keys using Colab Secrets.
-3. Run notebook cells in order.
-4. Load documents and build the FAISS index.
-5. Test RAG, abstention, MCP search, and voice input.
+## Run in Google Colab
+1. Open [VoiceRAG_Cleaned.ipynb](https://colab.research.google.com/github/Sontakkepratham/VoiceRAG_AI_Engineer_Assignment/blob/main/VoiceRAG_Cleaned.ipynb).
+2. Add required keys through Colab Secrets.
+3. Run cells in order from a fresh runtime.
+4. Test document ingestion, retrieval, abstention, MCP fallback and microphone input.
+5. Run the Phase 2 benchmark section and review the generated JSON before publishing updated measurements.
 
-## Security
-- API keys stored in Colab Secrets.
-- Empty and oversized search queries rejected.
-- HTTPS domain allowlist for external results.
-- Retrieved content treated as untrusted data.
-- Basic regex-based prompt-injection screening.
+The original notebook is retained as a development record. The cleaned notebook is the intended submission path; it has not yet been independently validated in a fresh runtime.
 
-These are prototype safeguards, not a complete production security system.
+## Security (prototype controls)
+- API keys are read from Colab Secrets.
+- Search query length and empty input are validated.
+- External results are restricted to an HTTPS domain allowlist.
+- Retrieved web content is treated as untrusted input.
+- Basic regex-based prompt-injection screening is present.
+
+These safeguards are not a complete production security system. See [docs/SECURITY.md](docs/SECURITY.md) for threat boundaries, required controls and negative tests.
 
 ## Performance
-See evaluation/benchmark_report.md for measurements and limitations.
 
-| Measurement | Result |
-|---|---:|
-| Internal RAG average | 0.229 s |
-| MCP pipeline average | 0.706 s |
-| Whisper Turbo average | 0.177 s |
-| Voice end-to-end observation | 1.753 s |
-| Cached concurrency | 5/5 successful |
+See [evaluation/benchmark_report.md](evaluation/benchmark_report.md). Historical preliminary measurements are explicitly separated from the Phase 2 benchmark harness. The new harness has not yet been run in a fresh Colab runtime, so no fresh Phase 2 performance claims are made.
 
-These are small-sample measurements, not production SLAs.
+## Scalability
 
-## Scalability Plan
-- 10 users: small stateless API deployment and basic quotas.
-- 100 users: multiple API workers, Redis, dedicated vector database.
-- 1,000 users: autoscaling, queues, distributed vector database, circuit breakers and load shedding.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for proposed 10/100/1,000-concurrent-user architecture. These are design recommendations, not tested capacity claims.
 
-These are proposed designs. Capacity at these user counts has not been tested.
-
-## Notebook organization\n\n`VoiceRAG_Cleaned.ipynb` consolidates the final implementation into a sequential notebook and removes exploratory duplicate definitions. The original notebook is retained for traceability. Run the cleaned notebook from top to bottom in a fresh Colab runtime before relying on it.\n\n## Known Limitations
+## Known Limitations
 - No standalone FastAPI deployment.
 - No integrated text-to-speech.
-- Streaming not integrated into the full voice workflow.
-- MCP not deployed over a production transport.
+- Streaming is not integrated into the full voice workflow.
+- MCP is not deployed over a production transport.
 - Cache is in-memory, not distributed.
 - Fresh LLM concurrency is constrained by provider quotas.
 - Sample documents and retrieval evaluation are small.
-
-## Future Improvements
-- Build FastAPI streaming endpoints.
-- Integrate TTS and measure first-audio latency.
-- Deploy MCP over a suitable network transport.
-- Add Redis, authentication, and application-level rate limiting.
-- Expand retrieval evaluation and conduct controlled load tests.
+- Similarity threshold is provisional and requires calibration on labelled data.
 
 ## Evaluation Philosophy
-Implemented features, measured behavior, and proposed production architecture are reported separately.
+
+Implemented features, measured behavior, and proposed production architecture are reported separately. Never represent proposed scaling or security controls as implemented functionality.
