@@ -44,6 +44,16 @@ app = FastAPI(
 )
 
 
+@app.get("/")
+async def root():
+    return {
+        "service": "VoiceRAG API",
+        "status": "ok",
+        "health": "/health",
+        "docs": "/docs",
+    }
+
+
 @app.get("/health", response_model=HealthResponse)
 async def health():
     # Liveness only. Provider and model readiness are initialized during lifespan.
