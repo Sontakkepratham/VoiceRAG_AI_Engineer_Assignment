@@ -1,22 +1,33 @@
+import math
+import re
 import time
+from collections import Counter
 from pathlib import Path
 
-import faiss
 from groq import Groq
-from sentence_transformers import SentenceTransformer
 
 from app.config import Settings
 
 
+TOKEN_RE = re.compile(r"[a-z0-9]+")
+
+
 class RAGService:
+    """Small-corpus lexical RAG that fits Render's 512 MiB free instance."""
+
     def __init__(self, settings: Settings, groq: Groq, knowledge_dir: Path):
         self.settings = settings
         self.groq = groq
         self.knowledge_dir = knowledge_dir
-        self.model = SentenceTransformer(settings.embedding_model)
         self.chunks: list[dict] = []
-        self.index = None
+        self.document_vectors: list[dict[str, float]] = []
+        self.document_norms: list[float] = []
+        self.idf: dict[str, float] = {}
         self._load_and_index()
+
+    @staticmethod
+    def _tokens(text: str) -> list[str]:
+        return TOKEN_RE.findall(text.casefold())
 
     def _load_and_index(self) -> None:
         for path in sorted(self.knowledge_dir.glob("*.txt")):
@@ -34,37 +45,64 @@ class RAGService:
                     "chunk_id": chunk_id,
                     "text": f"{title}. {section}",
                 })
+
         if not self.chunks:
             raise RuntimeError(f"No usable text chunks found in {self.knowledge_dir}")
 
-        vectors = self.model.encode(
-            [chunk["text"] for chunk in self.chunks],
-            convert_to_numpy=True,
-            normalize_embeddings=True,
-        ).astype("float32")
-        self.index = faiss.IndexFlatIP(vectors.shape[1])
-        self.index.add(vectors)
+        tokenized = [self._tokens(chunk["text"]) for chunk in self.chunks]
+        document_frequency: Counter[str] = Counter()
+        for tokens in tokenized:
+            document_frequency.update(set(tokens))
+
+        total_docs = len(tokenized)
+        self.idf = {
+            token: math.log(1.0 + (total_docs / (1 + count)))
+            for token, count in document_frequency.items()
+        }
+
+        for tokens in tokenized:
+            counts = Counter(tokens)
+            vector = {
+                token: (1.0 + math.log(count)) * self.idf[token]
+                for token, count in counts.items()
+                if token in self.idf
+            }
+            norm = math.sqrt(sum(value * value for value in vector.values())) or 1.0
+            self.document_vectors.append(vector)
+            self.document_norms.append(norm)
 
     def retrieve(self, query: str, top_k: int | None = None) -> list[dict]:
-        if not query or not query.strip():
+        tokens = self._tokens(query)
+        if not tokens:
             return []
-        k = min(top_k or self.settings.top_k, self.index.ntotal)
-        vector = self.model.encode(
-            [query.strip()],
-            convert_to_numpy=True,
-            normalize_embeddings=True,
-        ).astype("float32")
-        scores, ids = self.index.search(vector, k)
+
+        counts = Counter(tokens)
+        query_vector = {
+            token: (1.0 + math.log(count)) * self.idf[token]
+            for token, count in counts.items()
+            if token in self.idf
+        }
+        query_norm = math.sqrt(sum(value * value for value in query_vector.values()))
+        if not query_norm:
+            return []
+
+        scored = []
+        for idx, doc_vector in enumerate(self.document_vectors):
+            dot = sum(value * doc_vector.get(token, 0.0) for token, value in query_vector.items())
+            score = dot / (query_norm * self.document_norms[idx])
+            scored.append((score, idx))
+
+        scored.sort(reverse=True)
+        k = min(top_k or self.settings.top_k, len(scored))
         return [
-            {"score": float(score), **self.chunks[int(idx)]}
-            for score, idx in zip(scores[0], ids[0])
-            if idx >= 0
+            {"score": float(score), **self.chunks[idx]}
+            for score, idx in scored[:k]
         ]
 
     def answer(self, query: str) -> dict:
         started = time.perf_counter()
         matches = self.retrieve(query)
-        best_score = matches[0]["score"] if matches else -1.0
+        best_score = matches[0]["score"] if matches else 0.0
         retrieval_seconds = time.perf_counter() - started
         if best_score < self.settings.similarity_threshold:
             return {
