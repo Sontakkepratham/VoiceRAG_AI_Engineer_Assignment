@@ -2,6 +2,11 @@
 
 A prototype and evolving Python application combining document-grounded RAG, voice input, and approved-domain external search.
 
+## Dependency layout
+- `requirements.txt` contains only the lightweight Streamlit frontend dependencies. Streamlit Community Cloud installs this file, avoiding unnecessary installation of the ML backend stack.
+- `requirements-api.txt` contains FastAPI, Sentence Transformers, FAISS, Groq, Tavily and MCP dependencies for the backend.
+- Local development and CI install both files; the Docker image installs backend dependencies only.
+
 ## Current components
 - Cleaned Google Colab prototype: `VoiceRAG_Cleaned.ipynb`.
 - Modular FastAPI application: `app/`.
@@ -54,7 +59,7 @@ python -m venv .venv
 # macOS/Linux:
 source .venv/bin/activate
 
-pip install -r requirements.txt
+pip install -r requirements.txt -r requirements-api.txt
 ```
 
 Copy `.env.example` to `.env`, then replace the placeholders with valid credentials. Never commit `.env`.
