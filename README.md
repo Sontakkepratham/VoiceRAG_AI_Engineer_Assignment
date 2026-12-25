@@ -5,6 +5,7 @@ A prototype and evolving Python application combining document-grounded RAG, voi
 ## Current components
 - Cleaned Google Colab prototype: `VoiceRAG_Cleaned.ipynb`.
 - Modular FastAPI application: `app/`.
+- Streamlit frontend: `streamlit_app.py`.
 - Standalone MCP search tool server: `app/mcp_server.py`.
 - Unit tests: `tests/`.
 - Architecture, security and implementation notes: `docs/`.
@@ -54,6 +55,14 @@ uvicorn app.main:app --reload
 ```
 
 API documentation: http://127.0.0.1:8000/docs
+
+In a second terminal, launch the Streamlit UI:
+
+```bash
+streamlit run streamlit_app.py
+```
+
+By default, the UI calls the backend at `http://127.0.0.1:8000`. Set `API_BASE_URL` to the deployed backend URL when hosting the UI separately. Deploying Streamlit alone does not deploy the FastAPI backend.
 
 ### Example request
 
