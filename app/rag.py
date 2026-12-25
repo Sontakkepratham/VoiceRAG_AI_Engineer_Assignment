@@ -21,8 +21,8 @@ class RAGService:
     def _load_and_index(self) -> None:
         for path in sorted(self.knowledge_dir.glob("*.txt")):
             sections = [
-                part.strip().replace("\\n", " ")
-                for part in path.read_text(encoding="utf-8").split("\\n\\n")
+                part.strip().replace("\n", " ")
+                for part in path.read_text(encoding="utf-8").split("\n\n")
                 if part.strip()
             ]
             if not sections:
@@ -75,8 +75,8 @@ class RAGService:
                 "latency_seconds": retrieval_seconds,
             }
 
-        context = "\\n\\n".join(
-            f"Source: {match['source']}\\nContent: {match['text']}"
+        context = "\n\n".join(
+            f"Source: {match['source']}\nContent: {match['text']}"
             for match in matches
         )
         response = self.groq.chat.completions.create(
@@ -91,7 +91,7 @@ class RAGService:
                         "say that the available documents do not specify it."
                     ),
                 },
-                {"role": "user", "content": f"CONTEXT:\\n{context}\\n\\nQUESTION:\\n{query}"},
+                {"role": "user", "content": f"CONTEXT:\n{context}\n\nQUESTION:\n{query}"},
             ],
             temperature=0.1,
             max_tokens=300,
