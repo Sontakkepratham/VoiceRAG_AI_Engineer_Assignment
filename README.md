@@ -64,6 +64,23 @@ streamlit run streamlit_app.py
 
 By default, the UI calls the backend at `http://127.0.0.1:8000`. Set `API_BASE_URL` to the deployed backend URL when hosting the UI separately. Deploying Streamlit alone does not deploy the FastAPI backend.
 
+## Deploy online (Streamlit Community Cloud + Render)
+
+The Streamlit page and FastAPI API are separate services. For an online demo, deploy the API first, then point Streamlit at its public URL.
+
+1. In Render, create a **New Web Service** and connect this repository. Render detects `render.yaml`; use the Docker runtime and the `voice-rag-api` service. The included configuration requests a 2 GB Standard instance because PyTorch, Sentence Transformers and FAISS can exceed a small free instance's memory.
+2. In the Render service environment settings, add `GROQ_API_KEY` and `TAVILY_API_KEY` with your own provider keys. Do not put real keys in GitHub or `render.yaml`.
+3. Deploy. Wait for the service to become live, then verify `https://YOUR-RENDER-SERVICE.onrender.com/health` returns `{"status":"ok"}`.
+4. In Streamlit Community Cloud, open **App settings → Secrets** and add:
+   ```toml
+   API_BASE_URL = "https://YOUR-RENDER-SERVICE.onrender.com"
+   ```
+5. Save/reboot the Streamlit app. The sidebar should show the Render URL; click **Check backend health** before testing a question.
+
+The Render service is configured for Singapore and uses `/health` as its health check. First startup can take several minutes while the embedding model downloads and loads. The API will not answer questions until both provider keys are configured.
+
+For local development, leave `API_BASE_URL` unset; the UI defaults to `http://127.0.0.1:8000`.
+
 ### Example request
 
 ```bash
