@@ -7,8 +7,8 @@
 - Approved-domain Tavily search and source-grounded external answer generation in `app/search.py`.
 - Standalone MCP tool server in `app/mcp_server.py`.
 - Bounded in-process TTL cache in `app/cache.py`.
-- Pydantic request/response schemas and environment-based settings.
-- API query and health endpoints.
+- Pydantic request/response schemas and validated environment-based settings, including STT and audio-size configuration.
+- API query, health, and bounded audio-upload/STT endpoints (`/voice`).
 - Basic URL allowlist and prompt-injection unit tests.
 - Dockerfile and environment example.
 
@@ -47,7 +47,7 @@ python -m app.mcp_server
 
 `GET /health`
 
-`POST /query`
+`POST /query`\n\n`POST /voice` accepts multipart audio in a field named `file`, validates the content type and configured byte limit, transcribes with the configured Groq Whisper model, then submits the transcript to the shared query pipeline.
 
 Request:
 ```json
@@ -59,11 +59,11 @@ Response includes the answer, source type, source references, retrieval score, w
 ## Known gaps / next engineering tasks
 
 - Connect FastAPI to the MCP server through a supported authenticated transport.
-- Add audio upload and STT endpoint with duration/size limits.
+- Add browser microphone capture and true streaming STT; the current endpoint accepts completed audio uploads and enforces a byte limit, not a media-duration limit.
 - Add streaming response endpoint and integrate TTS if required.
 - Add authentication, tenant-level authorization, per-user/IP rate limiting and request quotas.
 - Add provider readiness checks, explicit cancellation/deadlines and observability.
-- Add integration tests with mocked providers and test knowledge documents.
+- Expand API integration tests with mocked providers and test knowledge documents; current tests cover the shared query orchestration, cache behavior, schema validation and URL filtering.
 - Add a lockfile, dependency scanning and CI.
 - Replace process-local cache with Redis before multi-worker deployment.
 - Run the application in a clean environment and record test results before claiming runtime validation.
