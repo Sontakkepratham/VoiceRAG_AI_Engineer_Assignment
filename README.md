@@ -122,7 +122,7 @@ See `.env.example`. Main settings include:
 
 ## Prototype limitations
 
-- FastAPI `/voice` accepts bounded audio uploads and transcribes them with Groq Whisper before running the same RAG pipeline. A browser microphone UI is not included yet.
+- Streamlit supports typed questions and completed audio-file uploads. The audio workflow previews the selected recording, calls FastAPI `/voice`, and displays the transcript and grounded answer. Live microphone streaming is not included.
 - No integrated TTS, live microphone streaming, or streaming speech response.
 - MCP server is standalone; FastAPI does not yet call it via MCP transport.
 - In-memory cache is per process and not suitable for multi-worker sharing.
