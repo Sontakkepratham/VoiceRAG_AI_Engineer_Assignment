@@ -32,7 +32,6 @@ async def health():
 
 @app.post("/query", response_model=QueryResponse)
 async def query(payload: QueryRequest, request: Request):
-    settings = request.app.state.settings
     cache = request.app.state.cache
     key = payload.query.strip().lower()
     cached = cache.get(key)
@@ -42,15 +41,13 @@ async def query(payload: QueryRequest, request: Request):
     try:
         rag = await asyncio.to_thread(request.app.state.rag.answer, payload.query)
         if not rag["abstained"]:
-            result = {"answer": rag["answer"], "source_type": "Internal Knowledge Base", "sources": [{"title": name, "url": ""} for name in rag["sources"]], "retrieval_score": rag["retrieval_score"], "external_search_used": False, "cache_hit": False}
-            return result
+            return {"answer": rag["answer"], "source_type": "Internal Knowledge Base", "sources": [{"title": name, "url": ""} for name in rag["sources"]], "retrieval_score": rag["retrieval_score"], "external_search_used": False, "cache_hit": False}
         sources = await asyncio.to_thread(request.app.state.search.search, payload.query)
         external = await asyncio.to_thread(request.app.state.search.answer, payload.query, sources)
-        result = {"answer": external["answer"], "source_type": "MCP-backed approved-domain search service", "sources": external["sources"], "retrieval_score": rag["retrieval_score"], "external_search_used": True, "cache_hit": False}
+        result = {"answer": external["answer"], "source_type": "Approved-domain external search", "sources": external["sources"], "retrieval_score": rag["retrieval_score"], "external_search_used": True, "cache_hit": False}
         cache.set(key, result)
         return result
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:
-        # Avoid leaking provider exception details or credentials to clients.
         raise HTTPException(status_code=503, detail="The assistant is temporarily unavailable. Please retry.") from exc
