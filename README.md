@@ -68,7 +68,7 @@ By default, the UI calls the backend at `http://127.0.0.1:8000`. Set `API_BASE_U
 
 The Streamlit page and FastAPI API are separate services. For an online demo, deploy the API first, then point Streamlit at its public URL.
 
-1. In Render, create a **New Web Service** and connect this repository. Render detects `render.yaml`; use the Docker runtime and the `voice-rag-api` service. The included configuration requests a 2 GB Standard instance because PyTorch, Sentence Transformers and FAISS can exceed a small free instance's memory.
+1. In Render, choose **New → Blueprint**, connect this repository, and let Render read `render.yaml`. Review the `voice-rag-api` service before applying it. The included configuration requests a 2 GB Standard instance because PyTorch, Sentence Transformers and FAISS can exceed a small free instance's memory.
 2. In the Render service environment settings, add `GROQ_API_KEY` and `TAVILY_API_KEY` with your own provider keys. Do not put real keys in GitHub or `render.yaml`.
 3. Deploy. Wait for the service to become live, then verify `https://YOUR-RENDER-SERVICE.onrender.com/health` returns `{"status":"ok"}`.
 4. In Streamlit Community Cloud, open **App settings → Secrets** and add:
