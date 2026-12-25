@@ -36,14 +36,22 @@ The current MCP integration uses in-memory transport. This is a logical architec
 
 ## Project Structure
 ```text
-voicerag/
+.
 ├── knowledge_base/
-├── vector_store/
-├── logs/
+│   ├── health_policy.txt
+│   ├── claim_process.txt
+│   └── policy_exclusions.txt
 ├── evaluation/
 │   └── benchmark_report.md
+├── VoiceRAG_AI_Engineer_Assignment.ipynb
+├── requirements.txt
+├── .gitignore
 └── README.md
 ```
+
+## Sample Knowledge Base
+
+The three included insurance text files are illustrative test data created for this prototype. They are not real policy documents and must not be used to make actual insurance or medical decisions.
 
 ## Setup
 Install dependencies:
