@@ -1,55 +1,52 @@
-# VoiceRAG - Performance Evaluation
+# VoiceRAG — Performance Evaluation
 
-## 1. Test Environment
+## 1. Status and evidence policy
+
+This report separates **historical preliminary measurements** from the new reproducible benchmark harness added in `VoiceRAG_Cleaned.ipynb`.
+
+The historical measurements below were recorded during earlier notebook experiments. They have not been independently rerun as part of the repository update. Do not describe them as fresh Phase 2 results.
+
+The Phase 2 harness records raw samples, successful sample count, errors, average, median, P95, minimum and maximum. It writes `evaluation/benchmark_results_latest.json` when executed. That generated file should be committed only after the notebook has been run successfully in Colab and the results have been reviewed.
+
+## 2. Test environment (historical run)
 
 - Environment: Google Colab
 - Execution: CPU-only runtime
 - LLM provider: Groq
-- LLM model: openai/gpt-oss-20b
-- Embedding model: sentence-transformers/all-MiniLM-L6-v2
-- Vector index: FAISS IndexFlatIP
+- LLM model: `openai/gpt-oss-20b`
+- Embedding model: `sentence-transformers/all-MiniLM-L6-v2`
+- Vector index: FAISS `IndexFlatIP`
 - Speech recognition: Groq Whisper API
+- MCP transport: in-memory client/server transport
+- TTS: not implemented
 
-## 2. Internal RAG Latency
+Exact runtime versions and benchmark timestamp were not preserved with the historical results.
 
-| Metric | Result |
-|---|---:|
-| Samples | 5 |
-| Average | 0.229 seconds |
-| P95 | 0.263 seconds |
-| Minimum | 0.213 seconds |
-| Maximum | 0.273 seconds |
+## 3. Historical preliminary latency measurements
 
-## 3. External MCP Pipeline Latency
+These values are retained for traceability only. Sample sizes are small and must not be presented as production SLAs.
 
-| Metric | Result |
-|---|---:|
-| Samples | 5 |
-| Average | 0.706 seconds |
-| P95 | 0.985 seconds |
-| Minimum | 0.531 seconds |
-| Maximum | 1.050 seconds |
+| Scenario | Samples | Average | P95 | Min | Max |
+|---|---:|---:|---:|---:|---:|
+| Internal RAG pipeline | 5 | 0.229 s | 0.263 s | 0.213 s | 0.273 s |
+| External MCP pipeline | 5 | 0.706 s | 0.985 s | 0.531 s | 1.050 s |
 
-The external pipeline was approximately 3.1 times slower than internal RAG
-in these tests. It includes external search and answer generation.
+The external pipeline was approximately 3.1 times slower than the internal pipeline in these particular preliminary tests. The external scenario includes search and LLM generation.
 
-## 4. Speech-to-Text Comparison
+### Speech-to-text comparison
 
-Audio duration: 10.56 seconds. Each model was tested 10 times
-using the same recording.
+One 10.56-second recording was repeated 10 times per model.
 
 | Model | Average | P95 |
 |---|---:|---:|
 | whisper-large-v3-turbo | 0.177 s | 0.215 s |
 | whisper-large-v3 | 0.204 s | 0.218 s |
 
-Both models produced identical transcripts across these repeated tests.
-Turbo was approximately 13% faster on average and was selected as the
-default. This is a latency comparison, not a broad speech accuracy evaluation.
+The repeated transcripts were identical in the recorded experiment. This is not a broad accuracy evaluation and does not establish general model superiority.
 
-## 5. Voice Pipeline
+### Voice pipeline
 
-One observed end-to-end run:
+One observed voice-input-to-text-response run:
 
 | Stage | Latency |
 |---|---:|
@@ -57,83 +54,95 @@ One observed end-to-end run:
 | RAG + MCP | 1.110 s |
 | End-to-end | 1.753 s |
 
-This is a single observation, not an average or P95.
-Text-to-speech is not integrated.
+This is a single observation. It ends at a text response. TTS first-audio latency is not available because TTS is not implemented.
 
-## 6. Streaming Experiment
+### Streaming experiment
 
-| Metric | Result |
-|---|---:|
-| Time to first token | 0.195 s |
-| Total generation | 0.303 s |
+A separate standalone experiment previously reported:
+- TTFT: 0.195 s
+- Total generation: 0.303 s
 
-This was a standalone streaming experiment, not integrated into the
-voice pipeline. The captured output was truncated, so this is not
-evidence of a complete streaming response.
+The earlier experiment was not integrated into the full voice workflow and did not preserve a robust multi-run distribution.
 
-## 7. Cache and Concurrency
+### Cache and concurrency
 
-### Cached concurrency
+An earlier same-query cache-hit test reported five successful cache-hit requests and 0.073 seconds wall time. This is not evidence of fresh LLM concurrency capacity.
 
-| Metric | Result |
-|---|---:|
-| Concurrent requests | 5 |
-| Successful | 5 |
-| Failed | 0 |
-| Wall time | 0.073 s |
-| Average latency | 0.070 s |
+Fresh LLM concurrency tests encountered provider limits:
+- concurrency 1: 1 success
+- concurrency 5: 4 successes, 1 failure
+- concurrency 10: rate limited by provider RPM quota
+- concurrency 20: not tested
 
-All five requests used the same cached query. This measures concurrent
-cache-hit handling, not fresh LLM generation capacity.
+These results describe the observed provider quota conditions, not application capacity.
 
-### Fresh LLM concurrency
+## 4. Phase 2 benchmark methodology added
 
-| Concurrency | Successful | Failed | Observation |
-|---|---:|---:|---|
-| 1 | 1 | 0 | Wall time: 0.440 s |
-| 5 | 4 | 1 | Wall time: 0.751 s |
-| 10 | Not completed | Rate limited | Provider RPM quota reached |
-| 20 | Not tested | Not tested | Not tested |
+The cleaned notebook now contains a reproducible harness that measures:
 
-The concurrency-10 test encountered the Groq provider's request-per-minute
-limit. This is a provider quota constraint and does not establish the
-application's maximum concurrency.
+1. **FAISS retrieval only** — embedding plus vector search, excluding LLM generation.
+2. **Full internal RAG** — retrieval plus LLM generation.
+3. **External MCP fallback** — internal abstention, MCP/Tavily search and external LLM generation.
+4. **Cache cold/warm pair** — same external query with the cache cleared, then repeated as a cache hit.
+5. **Streaming TTFT and total generation** — first non-empty streamed token and complete stream duration measured separately.
 
-## 8. Optimization Implemented
+The harness:
+- Performs warm-up calls where configured.
+- Uses `time.perf_counter()` for elapsed time.
+- Retains raw successful samples and captures per-run errors.
+- Reports sample count, average, median, P95, minimum and maximum.
+- Saves results to `evaluation/benchmark_results_latest.json`.
 
-An in-memory response cache with a 60-second TTL was implemented for
-external-search responses.
+The harness has been added to the notebook but **has not yet been executed in a fresh Colab runtime**. No new measurements are claimed in this report.
 
-Repeated queries can skip both external search and LLM generation while
-the cached response remains valid.
+## 5. How to interpret the new results
 
-Production considerations:
-- Use Redis or another shared cache across API workers.
-- Include tenant and permission context in cache keys.
-- Invalidate cached responses when source documents change.
-- Set explicit memory limits and eviction policies.
+- Run in a fresh Colab runtime and record the runtime type and date.
+- Use at least 20 successful samples for service-latency scenarios where provider quotas allow.
+- Do not silently discard provider errors; report both successful samples and errors.
+- Keep cold and warm cache measurements separate.
+- Do not compare a cached request with an uncached request as if they were equivalent workloads.
+- P95 from a small sample is indicative only. It is not a reliable production percentile.
+- Record the exact audio duration, language, noise conditions and number of distinct recordings for STT comparisons.
+- TTFT is only meaningful when the first streamed token is observed. Do not infer TTFT from a non-streaming response.
+- The current voice measurement excludes TTS, so it is not an audible-response end-to-end latency.
 
-## 9. Limitations
+## 6. Optimization implemented and interpretation
 
-- Small benchmark sample sizes.
-- STT comparison uses one repeated recording.
-- No statistically reliable production P95 estimates.
-- No integrated TTS.
+An in-memory cache with a 60-second TTL is implemented for external-search responses. A cache hit skips the external search and LLM call for that query.
+
+This optimization benefits repeated identical queries, but:
+- It does not improve first-request latency.
+- It is local to one notebook process.
+- It is not shared across workers.
+- It requires tenant/permission-aware cache keys in a multi-user product.
+- It requires invalidation when underlying documents or permissions change.
+- It needs a size bound and eviction policy in production.
+
+## 7. Bottleneck analysis
+
+Based on the historical measurements, external search plus answer generation took longer than internal RAG in the tested cases. The likely additional work includes network search, provider latency and a second LLM generation stage.
+
+The current prototype does not yet isolate every network and model sub-stage with distributed tracing. The new harness separates retrieval-only from full RAG and external fallback, but deeper provider-side timing would require provider request IDs or tracing support.
+
+## 8. Limitations
+
+- Historical benchmarks used small sample sizes.
+- STT comparison used one repeated recording.
+- No integrated TTS or first-audio measurement.
 - Streaming is not integrated into the complete voice workflow.
 - No deployed FastAPI service.
 - MCP uses in-memory transport in this prototype.
 - Fresh LLM concurrency is constrained by provider quotas.
-- No 10, 100, or 1,000-user capacity claim is made.
-- The cache is in-memory and not distributed.
-- The similarity threshold is provisional and needs a larger labelled evaluation set.
+- No 10, 100 or 1,000-user capacity claim is made.
+- The cache is in-memory, not distributed.
+- Similarity threshold 0.55 is provisional and needs a larger labelled evaluation set.
+- Phase 2 harness results are pending execution in Colab.
 
-## 10. Conclusion
+## 9. Conclusion
 
-The prototype demonstrates document-grounded RAG, similarity-based
-abstention, approved-domain MCP search, voice input through STT,
-basic prompt-injection screening, and response caching.
+The prototype demonstrates document-grounded RAG, similarity-based abstention, approved-domain MCP search, voice input through STT, basic prompt-injection screening and response caching.
 
-The measurements indicate that internal retrieval is faster than the
-external search pipeline in the tested environment. The main outstanding
-engineering work is production deployment, integrated streaming and TTS,
-distributed caching, and controlled load testing.
+Historical measurements suggest that the external search path is slower than the internal RAG path in the tested environment. The Phase 2 harness improves measurement reproducibility, but its outputs must be generated by running the notebook before updated benchmark claims are made.
+
+Remaining engineering work includes TTS, integrated streaming, production deployment, distributed caching, controlled load testing and a larger retrieval/STT evaluation set.
