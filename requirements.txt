@@ -4,4 +4,5 @@ groq
 tavily-python
 mcp==1.30.0
 numpy
+pandas
 soundfile
