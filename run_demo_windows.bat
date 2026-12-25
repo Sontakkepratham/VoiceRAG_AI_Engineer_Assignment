@@ -21,9 +21,9 @@ if not exist ".venv\Scripts\python.exe" (
     exit /b 1
   )
 )
-echo Installing or updating dependencies...
+echo Installing or updating frontend and backend dependencies...
 ".venv\Scripts\python.exe" -m pip install --upgrade pip
-".venv\Scripts\python.exe" -m pip install -r requirements.txt
+".venv\Scripts\python.exe" -m pip install -r requirements.txt -r requirements-api.txt
 if errorlevel 1 (
   echo Dependency installation failed. Check Python version and internet connection.
   pause
