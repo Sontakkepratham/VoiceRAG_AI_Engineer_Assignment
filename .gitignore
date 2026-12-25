@@ -1,0 +1,23 @@
+# Secrets
+.env
+*.key
+secrets.json
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Runtime artifacts
+logs/*
+vector_store/*
+*.wav
+*.webm
+
+# OS
+.DS_Store
+Thumbs.db
