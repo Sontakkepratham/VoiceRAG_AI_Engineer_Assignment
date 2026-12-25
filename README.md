@@ -34,6 +34,15 @@ Python, FastAPI, Sentence Transformers, FAISS, Groq, Tavily, MCP, Pydantic Setti
 └── VoiceRAG_Cleaned.ipynb
 ```
 
+## Quick start on Windows
+
+1. Install Python 3.11 (64-bit).
+2. Copy .env.example to .env and add valid GROQ_API_KEY and TAVILY_API_KEY values.
+3. Double-click run_demo_windows.bat. It creates a virtual environment, installs dependencies, and opens separate backend and frontend terminals.
+4. Open http://localhost:8501 and click Check backend health.
+
+Keep both terminal windows open while using the app. First startup may take several minutes while the embedding model downloads.
+
 ## Run the API locally
 
 Requirements: Python 3.11+ and a working internet connection for model/provider calls.
@@ -63,6 +72,10 @@ streamlit run streamlit_app.py
 ```
 
 By default, the UI calls the backend at `http://127.0.0.1:8000`. Set `API_BASE_URL` to the deployed backend URL when hosting the UI separately. Deploying Streamlit alone does not deploy the FastAPI backend.
+
+## Demo video
+
+Follow the 4–5 minute demo script in docs/VIDEO_DEMO_SCRIPT.md. Record only features that work in the actual run and state limitations accurately.
 
 ## Deploy online (Streamlit Community Cloud + Google Cloud Run)
 
