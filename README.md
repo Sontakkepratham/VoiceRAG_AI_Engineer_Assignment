@@ -118,7 +118,7 @@ See `.env.example`. Main settings include:
 - `CACHE_TTL_SECONDS`
 - `REQUEST_TIMEOUT_SECONDS`
 - `STT_MODEL`
-- `MAX_AUDIO_BYTES`\n- `STT_MODEL`\n- `MAX_AUDIO_BYTES`
+- `MAX_AUDIO_BYTES`
 
 ## Prototype limitations
 
