@@ -23,4 +23,6 @@ jobs:
       - name: Compile application and tests
         run: python -m compileall -q app streamlit_app.py tests
       - name: Run unit tests
-        run: pytest -q
+        env:
+          PYTHONPATH: .
+        run: python -m pytest -q
