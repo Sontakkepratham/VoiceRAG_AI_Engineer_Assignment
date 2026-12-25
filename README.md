@@ -88,12 +88,12 @@ See `.env.example`. Main settings include:
 - `SIMILARITY_THRESHOLD`
 - `TOP_K`
 - `CACHE_TTL_SECONDS`
-- `REQUEST_TIMEOUT_SECONDS`
+- `REQUEST_TIMEOUT_SECONDS`\n- `STT_MODEL`\n- `MAX_AUDIO_BYTES`
 
 ## Prototype limitations
 
-- No audio upload/STT endpoint in FastAPI yet; microphone capture remains in the Colab notebook.
-- No integrated TTS or full voice streaming API.
+- FastAPI `/voice` accepts bounded audio uploads and transcribes them with Groq Whisper before running the same RAG pipeline. A browser microphone UI is not included yet.
+- No integrated TTS, live microphone streaming, or streaming speech response.
 - MCP server is standalone; FastAPI does not yet call it via MCP transport.
 - In-memory cache is per process and not suitable for multi-worker sharing.
 - No authentication, tenant authorization or distributed rate limiting.
